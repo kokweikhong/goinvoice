@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GoInvoice - Invoice Generator</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">GoInvoice</p>
+          <h1>Create and generate invoices in seconds</h1>
+          <p class="hero-copy">
+            Fill in your business details, add line items, and generate a clean
+            printable invoice with S/N, description, unit, quantity, unit price,
+            totals, tax, and discount.
+          </p>
+        </div>
+      </header>
+
+      <main class="page-grid">
+        <section class="card form-card">
+          <form id="invoiceForm" action="/invoice" method="post">
+            <div class="form-section">
+              <div class="section-heading">
+                <h2>Invoice details</h2>
+                <p>Basic invoice metadata and payment dates.</p>
+              </div>
+              <div class="grid two">
+                <label>
+                  <span>Invoice number</span>
+                  <input
+                    type="text"
+                    name="invoice_number"
+                    value="{{.InvoiceNumber}}"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>Currency</span>
+                  <input
+                    type="text"
+                    name="currency"
+                    value="{{.Currency}}"
+                    placeholder="USD"
+                    maxlength="10"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>Issue date</span>
+                  <input
+                    type="date"
+                    name="issue_date"
+                    value="{{.Today}}"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>Due date</span>
+                  <input type="date" name="due_date" value="{{.DueDate}}" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-heading">
+                <h2>Seller information</h2>
+                <p>Details that appear on the invoice header.</p>
+              </div>
+              <div class="grid two">
+                <label>
+                  <span>Business name</span>
+                  <input
+                    type="text"
+                    name="seller_name"
+                    placeholder="Your business name"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>Phone</span>
+                  <input
+                    type="text"
+                    name="seller_phone"
+                    placeholder="+1 555 000 0000"
+                  />
+                </label>
+                <label>
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    name="seller_email"
+                    placeholder="billing@yourbusiness.com"
+                  />
+                </label>
+                <label class="full-width">
+                  <span>Address</span>
+                  <textarea
+                    name="seller_address"
+                    rows="3"
+                    placeholder="Street, city, state, country"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-heading">
+                <h2>Customer information</h2>
+                <p>Billing recipient details for the invoice.</p>
+              </div>
+              <div class="grid two">
+                <label>
+                  <span>Customer name</span>
+                  <input
+                    type="text"
+                    name="customer_name"
+                    placeholder="Client or company name"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>Phone</span>
+                  <input
+                    type="text"
+                    name="customer_phone"
+                    placeholder="+1 555 000 1111"
+                  />
+                </label>
+                <label>
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    name="customer_email"
+                    placeholder="accounts@client.com"
+                  />
+                </label>
+                <label class="full-width">
+                  <span>Address</span>
+                  <textarea
+                    name="customer_address"
+                    rows="3"
+                    placeholder="Street, city, state, country"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-heading section-heading--inline">
+                <div>
+                  <h2>Invoice items</h2>
+                  <p>
+                    Add each product or service line to include in the invoice.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="addItemButton"
+                  class="secondary-button"
+                >
+                  Add item
+                </button>
+              </div>
+
+              <div class="table-wrap">
+                <table class="items-table editor-table">
+                  <thead>
+                    <tr>
+                      <th>S/N</th>
+                      <th>Description</th>
+                      <th>Unit</th>
+                      <th>Qty</th>
+                      <th>Unit price</th>
+                      <th>Total</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="itemsBody">
+                    <tr class="item-row">
+                      <td class="serial-cell">1</td>
+                      <td>
+                        <input
+                          type="text"
+                          name="item_description"
+                          placeholder="Website design package"
+                          required
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          name="item_unit"
+                          value="pcs"
+                          placeholder="pcs"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          name="item_qty"
+                          class="qty-input"
+                          min="0"
+                          step="0.01"
+                          value="1"
+                          required
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          name="item_unit_price"
+                          class="price-input"
+                          min="0"
+                          step="0.01"
+                          value="0"
+                          required
+                        />
+                      </td>
+                      <td class="line-total">USD 0.00</td>
+                      <td>
+                        <button
+                          type="button"
+                          class="icon-button"
+                          data-remove-row
+                          aria-label="Remove item"
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="grid three">
+                <label>
+                  <span>Tax rate (%)</span>
+                  <input
+                    type="number"
+                    name="tax_rate"
+                    min="0"
+                    step="0.01"
+                    value="{{.TaxRate}}"
+                  />
+                </label>
+                <label>
+                  <span>Discount</span>
+                  <input
+                    type="number"
+                    name="discount"
+                    min="0"
+                    step="0.01"
+                    value="{{.Discount}}"
+                  />
+                </label>
+                <label class="full-width">
+                  <span>Notes</span>
+                  <textarea
+                    name="notes"
+                    rows="4"
+                    placeholder="Optional payment instructions, warranty, or thank-you note"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="primary-button">
+                Generate invoice
+              </button>
+              <button type="reset" class="ghost-button">Reset form</button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="card summary-card">
+          <div class="invoice-chip">Live summary</div>
+          <h2>Invoice snapshot</h2>
+          <p class="summary-copy">
+            This panel updates while you type so you can confirm totals before
+            generating the final invoice.
+          </p>
+
+          <div class="summary-group">
+            <span class="summary-label">Invoice number</span>
+            <strong id="summaryInvoiceNumber">{{.InvoiceNumber}}</strong>
+          </div>
+
+          <div class="summary-group two-column-meta">
+            <div>
+              <span class="summary-label">From</span>
+              <strong id="summarySellerName">Your business</strong>
+            </div>
+            <div>
+              <span class="summary-label">Bill to</span>
+              <strong id="summaryCustomerName">Customer</strong>
+            </div>
+          </div>
+
+          <div class="summary-group">
+            <span class="summary-label">Currency</span>
+            <strong id="summaryCurrency">{{.Currency}}</strong>
+          </div>
+
+          <div class="summary-totals">
+            <div>
+              <span>Items</span>
+              <strong id="summaryItems">1</strong>
+            </div>
+            <div>
+              <span>Subtotal</span>
+              <strong id="summarySubtotal">USD 0.00</strong>
+            </div>
+            <div>
+              <span>Tax</span>
+              <strong id="summaryTax">USD 0.00</strong>
+            </div>
+            <div>
+              <span>Discount</span>
+              <strong id="summaryDiscount">USD 0.00</strong>
+            </div>
+            <div class="summary-total-row">
+              <span>Grand total</span>
+              <strong id="summaryGrandTotal">USD 0.00</strong>
+            </div>
+          </div>
+
+          <ul class="feature-list">
+            <li>Automatic S/N numbering</li>
+            <li>Live subtotal, tax, discount, and total</li>
+            <li>Printer-friendly invoice output</li>
+          </ul>
+        </aside>
+      </main>
+    </div>
+
+    <template id="itemRowTemplate">
+      <tr class="item-row">
+        <td class="serial-cell">1</td>
+        <td>
+          <input
+            type="text"
+            name="item_description"
+            placeholder="Service or product description"
+            required
+          />
+        </td>
+        <td>
+          <input type="text" name="item_unit" value="pcs" placeholder="pcs" />
+        </td>
+        <td>
+          <input
+            type="number"
+            name="item_qty"
+            class="qty-input"
+            min="0"
+            step="0.01"
+            value="1"
+            required
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            name="item_unit_price"
+            class="price-input"
+            min="0"
+            step="0.01"
+            value="0"
+            required
+          />
+        </td>
+        <td class="line-total">USD 0.00</td>
+        <td>
+          <button
+            type="button"
+            class="icon-button"
+            data-remove-row
+            aria-label="Remove item"
+          >
+            ×
+          </button>
+        </td>
+      </tr>
+    </template>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

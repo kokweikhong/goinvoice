@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{.Invoice.Number}} - Invoice</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="page-shell page-shell--print">
+      <div class="toolbar no-print">
+        <a href="/" class="secondary-button">Create another invoice</a>
+        <div class="toolbar-actions">
+          <form action="/invoice/download" method="post" class="toolbar-form">
+            <input type="hidden" name="invoice_number" value="{{.Invoice.Number}}" />
+            <input type="hidden" name="issue_date" value="{{.Invoice.IssueDate}}" />
+            <input type="hidden" name="due_date" value="{{.Invoice.DueDate}}" />
+            <input type="hidden" name="currency" value="{{.Invoice.Currency}}" />
+            <input type="hidden" name="seller_name" value="{{.Invoice.Seller.Name}}" />
+            <input type="hidden" name="seller_address" value="{{.Invoice.Seller.Address}}" />
+            <input type="hidden" name="seller_email" value="{{.Invoice.Seller.Email}}" />
+            <input type="hidden" name="seller_phone" value="{{.Invoice.Seller.Phone}}" />
+            <input type="hidden" name="customer_name" value="{{.Invoice.Customer.Name}}" />
+            <input type="hidden" name="customer_address" value="{{.Invoice.Customer.Address}}" />
+            <input type="hidden" name="customer_email" value="{{.Invoice.Customer.Email}}" />
+            <input type="hidden" name="customer_phone" value="{{.Invoice.Customer.Phone}}" />
+            <input type="hidden" name="tax_rate" value="{{printf "%.2f" .Invoice.TaxRate}}" />
+            <input type="hidden" name="discount" value="{{printf "%.2f" .Invoice.Discount}}" />
+            <input type="hidden" name="notes" value="{{.Invoice.Notes}}" />
+
+            {{range .Invoice.Items}}
+            <input type="hidden" name="item_description" value="{{.Description}}" />
+            <input type="hidden" name="item_unit" value="{{.Unit}}" />
+            <input type="hidden" name="item_qty" value="{{printf "%.2f" .Quantity}}" />
+            <input type="hidden" name="item_unit_price" value="{{printf "%.2f" .UnitPrice}}" />
+            {{end}}
+
+            <button type="submit" class="primary-button">Download invoice</button>
+          </form>
+
+          <button type="button" class="secondary-button" onclick="window.print()">
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      <main class="invoice-paper">
+        <header class="invoice-paper__header">
+          <div>
+            <p class="eyebrow">Generated invoice</p>
+            <h1>INVOICE</h1>
+            <p class="invoice-number">{{.Invoice.Number}}</p>
+          </div>
+
+          <div class="invoice-meta-grid">
+            <div>
+              <span>Issue date</span>
+              <strong>{{displayDate .Invoice.IssueDate}}</strong>
+            </div>
+            <div>
+              <span>Due date</span>
+              <strong>{{displayDate .Invoice.DueDate}}</strong>
+            </div>
+            <div>
+              <span>Currency</span>
+              <strong>{{.Invoice.Currency}}</strong>
+            </div>
+            <div>
+              <span>Total due</span>
+              <strong>{{money .Invoice.Currency .Invoice.GrandTotal}}</strong>
+            </div>
+          </div>
+        </header>
+
+        <section class="invoice-paper__grid">
+          <div class="info-panel">
+            <h2>From</h2>
+            {{if or .Invoice.Seller.Name .Invoice.Seller.Address
+            .Invoice.Seller.Email .Invoice.Seller.Phone}} {{if
+            .Invoice.Seller.Name}}
+            <p class="contact-name">{{.Invoice.Seller.Name}}</p>
+            {{end}} {{if .Invoice.Seller.Address}}
+            <p class="pre-line">{{.Invoice.Seller.Address}}</p>
+            {{end}} {{if .Invoice.Seller.Email}}
+            <p>{{.Invoice.Seller.Email}}</p>
+            {{end}} {{if .Invoice.Seller.Phone}}
+            <p>{{.Invoice.Seller.Phone}}</p>
+            {{end}} {{else}}
+            <p class="muted">Not provided</p>
+            {{end}}
+          </div>
+
+          <div class="info-panel">
+            <h2>Bill to</h2>
+            {{if or .Invoice.Customer.Name .Invoice.Customer.Address
+            .Invoice.Customer.Email .Invoice.Customer.Phone}} {{if
+            .Invoice.Customer.Name}}
+            <p class="contact-name">{{.Invoice.Customer.Name}}</p>
+            {{end}} {{if .Invoice.Customer.Address}}
+            <p class="pre-line">{{.Invoice.Customer.Address}}</p>
+            {{end}} {{if .Invoice.Customer.Email}}
+            <p>{{.Invoice.Customer.Email}}</p>
+            {{end}} {{if .Invoice.Customer.Phone}}
+            <p>{{.Invoice.Customer.Phone}}</p>
+            {{end}} {{else}}
+            <p class="muted">Not provided</p>
+            {{end}}
+          </div>
+        </section>
+
+        <section class="table-wrap table-wrap--print">
+          <table class="items-table items-table--print">
+            <thead>
+              <tr>
+                <th>S/N</th>
+                <th>Description</th>
+                <th>Unit</th>
+                <th>Qty</th>
+                <th>Unit price</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .Invoice.Items}}
+              <tr>
+                <td>{{.Serial}}</td>
+                <td>{{.Description}}</td>
+                <td>{{.Unit}}</td>
+                <td>{{printf "%.2f" .Quantity}}</td>
+                <td>{{money $.Invoice.Currency .UnitPrice}}</td>
+                <td>{{money $.Invoice.Currency .Total}}</td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="invoice-footer-grid">
+          {{if .Invoice.Notes}}
+          <div class="notes-panel">
+            <h2>Notes</h2>
+            <p class="pre-line">{{.Invoice.Notes}}</p>
+          </div>
+          {{else}}
+          <div class="notes-panel notes-panel--placeholder">
+            <h2>Notes</h2>
+            <p class="muted">No additional notes provided.</p>
+          </div>
+          {{end}}
+
+          <div class="totals-panel">
+            <div>
+              <span>Subtotal</span>
+              <strong>{{money .Invoice.Currency .Invoice.Subtotal}}</strong>
+            </div>
+            <div>
+              <span>Tax ({{printf "%.2f" .Invoice.TaxRate}}%)</span>
+              <strong>{{money .Invoice.Currency .Invoice.TaxAmount}}</strong>
+            </div>
+            <div>
+              <span>Discount</span>
+              <strong>{{money .Invoice.Currency .Invoice.Discount}}</strong>
+            </div>
+            <div class="grand-total-row">
+              <span>Total due</span>
+              <strong>{{money .Invoice.Currency .Invoice.GrandTotal}}</strong>
+            </div>
+          </div>
+        </section>
+
+        <footer class="invoice-paper__footer">
+          <p>Thank you for your business.</p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
